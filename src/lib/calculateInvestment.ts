@@ -1,3 +1,5 @@
+import { createConstantAssumptions, normalizeEconomicYears, type EconomicYear } from './economicScenario';
+
 export interface ContributionPhase {
   id: string;
   startYear: number;
@@ -12,6 +14,7 @@ export interface CalculatorInput {
   annualInflation: number;
   contributionsIndexedToInflation: boolean;
   phases: ContributionPhase[];
+  annualAssumptions?: EconomicYear[];
 }
 
 export interface ProjectionPoint {
@@ -71,13 +74,24 @@ const contributionAtMonth = (phases: ContributionPhase[], month: number): number
   return active.monthlyContribution;
 };
 
-export const calculateProjection = (rawInput: CalculatorInput): ProjectionResult => {
+export const calculateInvestmentProjection = (rawInput: CalculatorInput): ProjectionResult => {
   const years = validDuration(rawInput.years);
   const initialCapital = finiteAtLeast(rawInput.initialCapital, 0);
   const phases = normalizePhases(rawInput.phases, years);
-  const investmentRate = monthlyRateFromAnnualPercentage(rawInput.annualInvestmentReturn);
-  const bankRate = monthlyRateFromAnnualPercentage(rawInput.annualBankInterest);
-  const inflationRate = monthlyRateFromAnnualPercentage(finiteAtLeast(rawInput.annualInflation, 0));
+  const assumptions = normalizeEconomicYears(
+    rawInput.annualAssumptions ?? createConstantAssumptions(
+      years,
+      rawInput.annualInvestmentReturn,
+      rawInput.annualBankInterest,
+      rawInput.annualInflation
+    ),
+    years,
+    {
+      investmentReturn: rawInput.annualInvestmentReturn,
+      bankInterest: rawInput.annualBankInterest,
+      inflation: rawInput.annualInflation
+    }
+  );
   const months = years * 12;
   let investment = initialCapital;
   let bank = initialCapital;
@@ -101,6 +115,10 @@ export const calculateProjection = (rawInput: CalculatorInput): ProjectionResult
   }];
 
   for (let month = 1; month <= months; month += 1) {
+    const assumption = assumptions[Math.ceil(month / 12) - 1];
+    const investmentRate = monthlyRateFromAnnualPercentage(assumption.investmentReturn);
+    const bankRate = monthlyRateFromAnnualPercentage(assumption.bankInterest);
+    const inflationRate = monthlyRateFromAnnualPercentage(assumption.inflation);
     const baseContribution = contributionAtMonth(phases, month);
     inflationFactor *= 1 + inflationRate;
     const monthlyContribution = rawInput.contributionsIndexedToInflation
@@ -131,3 +149,5 @@ export const calculateProjection = (rawInput: CalculatorInput): ProjectionResult
 
   return { points, final: points[points.length - 1] };
 };
+
+export const calculateProjection = calculateInvestmentProjection;

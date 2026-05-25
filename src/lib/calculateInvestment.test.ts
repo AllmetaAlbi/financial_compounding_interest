@@ -81,6 +81,26 @@ describe('llogaritja e investimit', () => {
     expect(result.final.bank).toBeCloseTo(10500, 8);
   });
 
+  it('përdor norma të ndryshme për secilin vit', () => {
+    const result = calculateProjection({
+      initialCapital: 100,
+      annualInvestmentReturn: 0,
+      annualBankInterest: 0,
+      years: 2,
+      annualInflation: 0,
+      contributionsIndexedToInflation: false,
+      phases: [{ id: 'a', startYear: 0, monthlyContribution: 0 }],
+      annualAssumptions: [
+        { year: 1, investmentReturn: 0, bankInterest: 0, inflation: 0 },
+        { year: 2, investmentReturn: 100, bankInterest: 0, inflation: 0 }
+      ]
+    });
+
+    expect(result.points[12].investment).toBeCloseTo(100, 8);
+    expect(result.final.investment).toBeCloseTo(200, 8);
+    expect(result.final.bank).toBeCloseTo(100, 8);
+  });
+
   it('rendit fazat, zgjidh dublikatën e fundit dhe kufizon fazat jashtë periudhës', () => {
     const phases = normalizePhases(
       [

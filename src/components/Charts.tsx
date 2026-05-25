@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Bar, BarChart, CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { ContributionPhase, ProjectionPoint } from '../lib/calculateInvestment';
+import type { EconomicYear } from '../lib/economicScenario';
 import { CHART_COLORS, formatEuro, formatShortEuro, LABELS } from '../lib/presentation';
 
 type ChartMode = 'simple' | 'real' | 'detail';
@@ -116,6 +117,55 @@ export function ContributionChart({ points, phases }: { points: ProjectionPoint[
             ))}
             <Line type="stepAfter" dataKey="monthlyContribution" name={LABELS.monthlyContribution} stroke={CHART_COLORS.contribution} strokeWidth={3} dot={false} />
           </LineChart>
+        </ResponsiveContainer>
+      </div>
+    </section>
+  );
+}
+
+export function ScenarioChart({ assumptions }: { assumptions: EconomicYear[] }) {
+  return (
+    <section className="rounded-2xl border border-slate-100 bg-white p-5 shadow-soft lg:p-6">
+      <h2 className="text-lg font-semibold text-ink">Supozimet sipas viteve</h2>
+      <p className="mb-5 mt-1 text-sm text-slate-500">Normat vjetore që përdoren në simulimin mujor.</p>
+      <div className="h-64 w-full">
+        <ResponsiveContainer>
+          <LineChart data={assumptions} margin={{ top: 10, right: 14, left: 0, bottom: 0 }}>
+            <CartesianGrid stroke="#edf1f6" vertical={false} />
+            <XAxis dataKey="year" minTickGap={22} tick={{ fill: '#718096', fontSize: 12 }} tickLine={false} axisLine={false} />
+            <YAxis tickFormatter={(value: number) => `${value}%`} tick={{ fill: '#718096', fontSize: 12 }} tickLine={false} axisLine={false} width={48} />
+            <Tooltip formatter={(value) => `${Number(value ?? 0).toFixed(1)}%`} labelFormatter={(label) => `Viti ${label}`} />
+            <Line type="monotone" dataKey="investmentReturn" name="Kthimi i portofolit" stroke={CHART_COLORS.portfolio} strokeWidth={2.5} dot={false} />
+            <Line type="monotone" dataKey="bankInterest" name="Interesi bankar" stroke={CHART_COLORS.bankPortfolio} strokeWidth={2} dot={false} />
+            <Line type="monotone" dataKey="inflation" name="Inflacioni" stroke={CHART_COLORS.contributed} strokeWidth={2} dot={false} />
+          </LineChart>
+        </ResponsiveContainer>
+      </div>
+    </section>
+  );
+}
+
+export interface ScenarioComparisonPoint {
+  label: string;
+  realInvestment: number;
+  realBank: number;
+}
+
+export function ScenarioComparisonChart({ points }: { points: ScenarioComparisonPoint[] }) {
+  return (
+    <section className="rounded-2xl border border-slate-100 bg-white p-5 shadow-soft lg:p-6">
+      <h2 className="text-lg font-semibold text-ink">Krahasim skenarësh</h2>
+      <p className="mb-5 mt-1 text-sm text-slate-500">Vlera reale finale nën gjashtë mjedise të ndryshme ekonomike.</p>
+      <div className="h-72 w-full">
+        <ResponsiveContainer>
+          <BarChart data={points} margin={{ top: 10, right: 10, left: 0, bottom: 26 }}>
+            <CartesianGrid stroke="#edf1f6" vertical={false} />
+            <XAxis dataKey="label" interval={0} angle={-24} textAnchor="end" height={54} tick={{ fill: '#718096', fontSize: 11 }} tickLine={false} axisLine={false} />
+            <YAxis tickFormatter={formatShortEuro} tick={{ fill: '#718096', fontSize: 12 }} tickLine={false} axisLine={false} width={66} />
+            <Tooltip formatter={(value) => formatEuro(Number(value ?? 0))} />
+            <Bar dataKey="realInvestment" name={LABELS.realPortfolio} fill={CHART_COLORS.portfolio} radius={[5, 5, 0, 0]} />
+            <Bar dataKey="realBank" name={LABELS.realBankPortfolio} fill={CHART_COLORS.bankPortfolio} radius={[5, 5, 0, 0]} />
+          </BarChart>
         </ResponsiveContainer>
       </div>
     </section>
