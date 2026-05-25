@@ -38,14 +38,18 @@ export interface ProjectionResult {
 const finiteAtLeast = (value: number, minimum: number): number =>
   Number.isFinite(value) ? Math.max(minimum, value) : minimum;
 
+const validDuration = (years: number): number =>
+  Math.min(80, Math.max(1, Math.floor(finiteAtLeast(years, 1))));
+
 export const monthlyRateFromAnnualPercentage = (percentage: number): number =>
   Math.pow(1 + finiteAtLeast(percentage, -99.99) / 100, 1 / 12) - 1;
 
 export const normalizePhases = (phases: ContributionPhase[], years: number): ContributionPhase[] => {
-  const validYears = Math.max(1, Math.floor(years));
+  const validYears = validDuration(years);
+  const latestUsableYear = Math.max(0, validYears - 1);
   const latestByYear = new Map<number, ContributionPhase>();
   phases.forEach((phase) => {
-    const startYear = Math.min(validYears, Math.max(0, Math.floor(finiteAtLeast(phase.startYear, 0))));
+    const startYear = Math.min(latestUsableYear, Math.max(0, Math.floor(finiteAtLeast(phase.startYear, 0))));
     latestByYear.set(startYear, {
       ...phase,
       startYear,
@@ -68,7 +72,7 @@ const contributionAtMonth = (phases: ContributionPhase[], month: number): number
 };
 
 export const calculateProjection = (rawInput: CalculatorInput): ProjectionResult => {
-  const years = Math.min(80, Math.max(1, Math.floor(finiteAtLeast(rawInput.years, 1))));
+  const years = validDuration(rawInput.years);
   const initialCapital = finiteAtLeast(rawInput.initialCapital, 0);
   const phases = normalizePhases(rawInput.phases, years);
   const investmentRate = monthlyRateFromAnnualPercentage(rawInput.annualInvestmentReturn);
@@ -98,6 +102,7 @@ export const calculateProjection = (rawInput: CalculatorInput): ProjectionResult
 
   for (let month = 1; month <= months; month += 1) {
     const baseContribution = contributionAtMonth(phases, month);
+    inflationFactor *= 1 + inflationRate;
     const monthlyContribution = rawInput.contributionsIndexedToInflation
       ? baseContribution * inflationFactor
       : baseContribution;
@@ -105,7 +110,6 @@ export const calculateProjection = (rawInput: CalculatorInput): ProjectionResult
     bank = bank * (1 + bankRate) + monthlyContribution;
     contributed += monthlyContribution;
     realContributed += monthlyContribution / inflationFactor;
-    inflationFactor *= 1 + inflationRate;
     const realInvestment = investment / inflationFactor;
     const realBank = bank / inflationFactor;
     points.push({

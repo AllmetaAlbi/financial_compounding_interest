@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react';
+
 interface NumberFieldProps {
   label: string;
   value: number;
@@ -9,13 +11,31 @@ interface NumberFieldProps {
 }
 
 export function NumberField({ label, value, suffix, min = 0, max, step = 1, onChange }: NumberFieldProps) {
-  const update = (raw: string) => {
+  const [draft, setDraft] = useState(String(value));
+
+  useEffect(() => {
+    setDraft(String(value));
+  }, [value]);
+
+  const commit = (raw: string) => {
     const parsed = Number(raw);
     if (!Number.isFinite(parsed)) {
+      setDraft(String(min));
       onChange(min);
       return;
     }
-    onChange(Math.min(max ?? Number.POSITIVE_INFINITY, Math.max(min, parsed)));
+    const valid = Math.min(max ?? Number.POSITIVE_INFINITY, Math.max(min, parsed));
+    setDraft(String(valid));
+    onChange(valid);
+  };
+
+  const update = (raw: string) => {
+    setDraft(raw);
+    const parsed = Number(raw);
+    const isCompleteNumber = raw.trim() !== '' && !/[.,-]$/.test(raw) && Number.isFinite(parsed);
+    if (isCompleteNumber && parsed >= min && parsed <= (max ?? Number.POSITIVE_INFINITY)) {
+      onChange(parsed);
+    }
   };
 
   return (
@@ -28,8 +48,9 @@ export function NumberField({ label, value, suffix, min = 0, max, step = 1, onCh
           min={min}
           max={max}
           step={step}
-          value={value}
+          value={draft}
           onChange={(event) => update(event.target.value)}
+          onBlur={(event) => commit(event.target.value)}
         />
         <span className="pointer-events-none absolute right-4 top-3.5 text-sm text-slate-400">{suffix}</span>
       </span>

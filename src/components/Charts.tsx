@@ -1,25 +1,18 @@
 import { useState } from 'react';
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { ContributionPhase, ProjectionPoint } from '../lib/calculateInvestment';
+import { CHART_COLORS, formatEuro, formatShortEuro, LABELS } from '../lib/presentation';
 
 type ChartMode = 'simple' | 'real' | 'detail';
 type LineKey = 'investment' | 'bank' | 'contributed' | 'realInvestment' | 'realBank';
 
 const lineOptions: Array<{ key: LineKey; label: string; color: string }> = [
-  { key: 'investment', label: 'Investimi', color: '#2364f5' },
-  { key: 'bank', label: 'Banka', color: '#8392a7' },
-  { key: 'contributed', label: 'Kontributet', color: '#f59e0b' },
-  { key: 'realInvestment', label: 'Investimi real', color: '#15a588' },
-  { key: 'realBank', label: 'Banka reale', color: '#8b5cf6' }
+  { key: 'investment', label: LABELS.portfolio, color: CHART_COLORS.portfolio },
+  { key: 'bank', label: LABELS.bankPortfolio, color: CHART_COLORS.bankPortfolio },
+  { key: 'contributed', label: 'Totali i kontribuar', color: CHART_COLORS.contributed },
+  { key: 'realInvestment', label: LABELS.realPortfolio, color: CHART_COLORS.realPortfolio },
+  { key: 'realBank', label: LABELS.realBankPortfolio, color: CHART_COLORS.realBankPortfolio }
 ];
-
-const euro = (value: number) => new Intl.NumberFormat('sq-AL', {
-  style: 'currency',
-  currency: 'EUR',
-  maximumFractionDigits: 0
-}).format(value);
-
-const shortEuro = (value: number) => value >= 1000 ? `${(value / 1000).toFixed(0)} mijë €` : `${value.toFixed(0)} €`;
 
 function ChartTooltip({ active, payload, label }: { active?: boolean; payload?: Array<{ name: string; value: number; color: string }>; label?: number }) {
   if (!active || !payload?.length) return null;
@@ -29,7 +22,7 @@ function ChartTooltip({ active, payload, label }: { active?: boolean; payload?: 
       {payload.map((item) => (
         <div key={item.name} className="flex min-w-44 items-center justify-between gap-5 text-sm">
           <span style={{ color: item.color }}>{item.name}</span>
-          <strong className="text-ink">{euro(item.value)}</strong>
+          <strong className="text-ink">{formatEuro(item.value)}</strong>
         </div>
       ))}
     </div>
@@ -57,15 +50,15 @@ export function GrowthChart({ points }: { points: ProjectionPoint[] }) {
         </div>
         <div className="flex flex-wrap gap-1 rounded-xl bg-panel p-1">
           {([
-            ['simple', 'Krahasim i thjeshtë'],
-            ['real', 'Portofoli (Inflacion)'],
-            ['detail', 'Detaje']
+            ['simple', LABELS.simpleComparison],
+            ['real', LABELS.realPortfolio],
+            ['detail', LABELS.details]
           ] as Array<[ChartMode, string]>).map(([key, label]) => (
             <button
               type="button"
               key={key}
               onClick={() => setMode(key)}
-              className={`rounded-lg px-3 py-2 text-sm font-medium transition ${mode === key ? 'bg-white text-ink shadow-sm' : 'text-slate-500'}`}
+              className={`rounded-lg px-3 py-2 text-xs font-medium leading-snug transition sm:text-sm ${mode === key ? 'bg-white text-ink shadow-sm' : 'text-slate-500'}`}
             >
               {label}
             </button>
@@ -90,8 +83,8 @@ export function GrowthChart({ points }: { points: ProjectionPoint[] }) {
         <ResponsiveContainer>
           <LineChart data={yearlyPoints} margin={{ top: 10, right: 14, left: 6, bottom: 0 }}>
             <CartesianGrid stroke="#edf1f6" vertical={false} />
-            <XAxis dataKey="year" tickFormatter={(value: number) => `${value}`} tick={{ fill: '#718096', fontSize: 12 }} tickLine={false} axisLine={false} />
-            <YAxis tickFormatter={shortEuro} tick={{ fill: '#718096', fontSize: 12 }} tickLine={false} axisLine={false} width={72} />
+            <XAxis dataKey="year" minTickGap={24} tickFormatter={(value: number) => `${value}`} tick={{ fill: '#718096', fontSize: 12 }} tickLine={false} axisLine={false} />
+            <YAxis tickFormatter={formatShortEuro} tick={{ fill: '#718096', fontSize: 12 }} tickLine={false} axisLine={false} width={72} />
             <Tooltip content={<ChartTooltip />} />
             {visible.map((line) => (
               <Line key={line.key} type="monotone" dataKey={line.key} name={line.label} stroke={line.color} strokeWidth={line.key === 'investment' || line.key === 'realInvestment' ? 3 : 2.2} dot={false} />
@@ -107,22 +100,21 @@ export function GrowthChart({ points }: { points: ProjectionPoint[] }) {
 }
 
 export function ContributionChart({ points, phases }: { points: ProjectionPoint[]; phases: ContributionPhase[] }) {
-  const yearlyPoints = points.filter((point) => point.month % 12 === 0 || point.month === points.length - 1);
   return (
     <section className="rounded-2xl border border-slate-100 bg-white p-5 shadow-soft lg:p-6">
       <h2 className="text-lg font-semibold text-ink">Kontributet me kalimin e kohës</h2>
       <p className="mb-5 mt-1 text-sm text-slate-500">Vijat tregojnë fillimin e çdo faze të re.</p>
       <div className="h-60 w-full">
         <ResponsiveContainer>
-          <LineChart data={yearlyPoints} margin={{ top: 10, right: 14, left: 6, bottom: 0 }}>
+          <LineChart data={points} margin={{ top: 10, right: 14, left: 6, bottom: 0 }}>
             <CartesianGrid stroke="#edf1f6" vertical={false} />
-            <XAxis dataKey="year" tick={{ fill: '#718096', fontSize: 12 }} tickLine={false} axisLine={false} />
-            <YAxis tickFormatter={shortEuro} tick={{ fill: '#718096', fontSize: 12 }} tickLine={false} axisLine={false} width={72} />
+            <XAxis dataKey="year" type="number" domain={['dataMin', 'dataMax']} tickFormatter={(value: number) => `${Math.round(value)}`} tick={{ fill: '#718096', fontSize: 12 }} tickLine={false} axisLine={false} />
+            <YAxis tickFormatter={formatShortEuro} tick={{ fill: '#718096', fontSize: 12 }} tickLine={false} axisLine={false} width={72} />
             <Tooltip content={<ChartTooltip />} />
             {phases.slice(1).map((phase) => (
               <ReferenceLine key={phase.id} x={phase.startYear} stroke="#cbd5e1" strokeDasharray="4 4" label={{ value: `Viti ${phase.startYear}`, fill: '#64748b', fontSize: 11 }} />
             ))}
-            <Line type="stepAfter" dataKey="monthlyContribution" name="Kontributi mujor" stroke="#15a588" strokeWidth={3} dot={false} />
+            <Line type="stepAfter" dataKey="monthlyContribution" name={LABELS.monthlyContribution} stroke={CHART_COLORS.contribution} strokeWidth={3} dot={false} />
           </LineChart>
         </ResponsiveContainer>
       </div>

@@ -5,15 +5,10 @@ import { MetricCard } from './components/MetricCard';
 import { NumberField } from './components/NumberField';
 import { Toggle } from './components/Toggle';
 import { calculateProjection, normalizePhases, type CalculatorInput, type ContributionPhase } from './lib/calculateInvestment';
+import { formatEuro, LABELS } from './lib/presentation';
 
 const GrowthChart = lazy(() => import('./components/Charts').then((module) => ({ default: module.GrowthChart })));
 const ContributionChart = lazy(() => import('./components/Charts').then((module) => ({ default: module.ContributionChart })));
-
-const euro = (value: number) => new Intl.NumberFormat('sq-AL', {
-  style: 'currency',
-  currency: 'EUR',
-  maximumFractionDigits: 0
-}).format(value);
 
 const initialPhases: ContributionPhase[] = [
   { id: 'fillimi', startYear: 0, monthlyContribution: 250 },
@@ -82,8 +77,8 @@ export default function App() {
           </p>
         </section>
 
-        <div className="grid items-start gap-6 xl:grid-cols-[360px_1fr]">
-          <aside className="space-y-5 xl:sticky xl:top-6">
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[360px_minmax(0,1fr)]">
+          <aside className="min-w-0 space-y-5 xl:sticky xl:top-6">
             <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-soft">
               <h2 className="mb-5 text-lg font-semibold text-ink">Parametrat kryesorë</h2>
               <div className="space-y-4">
@@ -100,27 +95,27 @@ export default function App() {
                 </div>
                 <div>
                   <p className="mb-2 text-sm font-medium text-slate-600">Rritja e kontributeve</p>
-                  <Toggle active={indexedContributions} left="Kontribute fikse nominale" right="Kontributet rriten me inflacion" onChange={setIndexedContributions} />
+                  <Toggle active={indexedContributions} left={LABELS.fixedContributions} right={LABELS.indexedContributions} onChange={setIndexedContributions} />
                 </div>
               </div>
             </section>
             <ContributionSchedule phases={validPhases} years={parameters.years} onChange={setPhases} />
           </aside>
 
-          <section className="space-y-6">
+          <section className="min-w-0 space-y-6">
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               <MetricCard
                 label="Bilanci final"
-                value={euro(displayedBalance)}
+                value={formatEuro(displayedBalance)}
                 helper={showRealValues ? 'Vlerë e korrigjuar për inflacion' : 'Vlerë nominale e investimit'}
                 icon={PiggyBank}
                 accent="blue"
               />
-              <MetricCard label="Totali i kontribuar" value={euro(displayedContributed)} helper={showRealValues ? 'Në vlerën e parasë së sotme' : 'Kapital dhe pagesa mujore'} icon={Coins} />
-              <MetricCard label="Fitimet nga investimi" value={euro(displayedEarnings)} helper={showRealValues ? 'Fitim real pas inflacionit' : 'Fitim nominal'} icon={LineChartIcon} accent="green" />
-              <MetricCard label="Portofoli (Inflacion)" value={euro(result.final.realInvestment)} helper="Vlera reale e investimit" icon={TrendingUp} accent="green" />
-              <MetricCard label="Portofoli Bankar (Inflacion)" value={euro(result.final.realBank)} helper={`Fitime nominale: ${euro(result.final.bankEarnings)}`} icon={Landmark} />
-              <MetricCard label="Investim vs bankë reale" value={euro(result.final.realDifference)} helper="Avantazhi në fuqinë blerëse" icon={ArrowRightLeft} accent="blue" />
+              <MetricCard label="Totali i kontribuar" value={formatEuro(displayedContributed)} helper={showRealValues ? 'Vlera e korrigjuar për inflacion' : 'Kapital dhe pagesa mujore'} icon={Coins} />
+              <MetricCard label="Fitimet nga investimi" value={formatEuro(displayedEarnings)} helper={showRealValues ? 'Fitim real pas inflacionit' : 'Fitim nominal'} icon={LineChartIcon} accent="green" />
+              <MetricCard label={LABELS.realPortfolio} value={formatEuro(result.final.realInvestment)} helper="Vlera reale e portofolit" icon={TrendingUp} accent="green" />
+              <MetricCard label={LABELS.realBankPortfolio} value={formatEuro(result.final.realBank)} helper={`Fitime nominale: ${formatEuro(result.final.bankEarnings)}`} icon={Landmark} />
+              <MetricCard label={LABELS.realDifference} value={formatEuro(result.final.realDifference)} helper="Diferenca reale ndaj bankës" icon={ArrowRightLeft} accent="blue" />
             </div>
 
             <Suspense fallback={<ChartLoading />}>
@@ -131,7 +126,7 @@ export default function App() {
             <section className="flex flex-col gap-4 rounded-2xl bg-ink p-6 text-white shadow-soft md:flex-row md:items-center md:justify-between">
               <div>
                 <p className="text-sm text-slate-300">Diferenca reale pas {parameters.years} viteve</p>
-                <p className="mt-2 text-3xl font-semibold">{euro(result.final.realDifference)}</p>
+                <p className="mt-2 text-3xl font-semibold">{formatEuro(result.final.realDifference)}</p>
               </div>
               <div className="max-w-md text-sm leading-relaxed text-slate-300">
                 Rezultatet janë simulime bazuar në supozimet tuaja. Kthimet e investimit dhe inflacioni mund të ndryshojnë me kalimin e kohës.
